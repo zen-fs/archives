@@ -138,14 +138,16 @@ export class IsoFS extends Readonly(Sync(FileSystem)) {
 		throw withErrno('ENOTDIR');
 	}
 
-	public readSync(path: string, buffer: Uint8Array, offset: number, end: number): void {
+	public readSync(path: string, buffer: Uint8Array, offset: number, end: number): number {
 		const record = this._getDirectoryRecord(path);
 		if (!record) throw withErrno('ENOENT');
 
 		if (record.isDirectory()) {
 			throw withErrno('EISDIR');
 		}
-		buffer.set(record.file.subarray(offset, end));
+		const chunk = record.file.subarray(offset, end);
+		buffer.set(chunk);
+		return chunk.byteLength;
 	}
 
 	private _getDirectoryRecord(path: string): DirectoryRecord | undefined {

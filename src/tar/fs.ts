@@ -107,14 +107,16 @@ export class TarFS extends Readonly(Sync(FileSystem)) {
 		return Array.from(dir);
 	}
 
-	public readSync(path: string, buffer: Uint8Array, offset: number, end: number): void {
+	public readSync(path: string, buffer: Uint8Array, offset: number, end: number): number {
 		const folded = _caseFold(this, path);
 		const inode = this.inodes.get(folded);
 		if (!inode) throw withErrno('ENOENT');
 		if (isDirectory(inode)) throw withErrno('EISDIR');
 		const data = this.files.get(folded);
 		if (!data) throw withErrno('ENODATA');
-		buffer.set(data.subarray(offset, end));
+		const chunk = data.subarray(offset, end);
+		buffer.set(chunk);
+		return chunk.byteLength;
 	}
 }
 
