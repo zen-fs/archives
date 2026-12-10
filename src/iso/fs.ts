@@ -46,7 +46,7 @@ export class IsoFS extends Readonly(Sync(FileSystem)) {
 	 * Keeping them also means metadata changes are not lost, though this file system is read-only.
 	 */
 	protected inodes: Map<string, Inode> = new Map();
-	private _nextIno: number = 1;
+	private _nextIno: bigint = 1n;
 
 	/** Gets the inode for a path, creating it with `create` if it does not exist yet */
 	protected inodeFor(path: string, create: () => Partial<InodeLike>): Inode {

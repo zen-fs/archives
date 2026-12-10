@@ -82,7 +82,7 @@ export class ZipFS<TBuffer extends ArrayBufferLike = ArrayBuffer> extends Readon
 	 * Keeping them also means metadata changes are not lost, though this file system is read-only.
 	 */
 	protected inodes: Map<string, Inode> = new Map();
-	private _nextIno: number = 1;
+	private _nextIno: bigint = 1n;
 
 	/** Gets the inode for a path, creating it with `create` if it does not exist yet */
 	protected inodeFor(path: string, create: () => Partial<InodeLike>): Inode {
@@ -227,7 +227,7 @@ export class ZipFS<TBuffer extends ArrayBufferLike = ArrayBuffer> extends Readon
 		return Array.from(entries);
 	}
 
-	public async read(path: string, buffer: Uint8Array, offset: number, end: number): Promise<void> {
+	public async read(path: string, buffer: Uint8Array, offset: number, end: number): Promise<number> {
 		const folded = _caseFold(this, path);
 		if (this.directories.has(folded)) throw withErrno('EISDIR');
 
@@ -235,10 +235,12 @@ export class ZipFS<TBuffer extends ArrayBufferLike = ArrayBuffer> extends Readon
 
 		if (!file.contents) await file.loadContents();
 
-		buffer.set(file.contents.subarray(offset, end));
+		const data = file.contents.subarray(offset, end);
+		buffer.set(data);
+		return data.byteLength;
 	}
 
-	public readSync(path: string, buffer: Uint8Array, offset: number, end: number): void {
+	public readSync(path: string, buffer: Uint8Array, offset: number, end: number): number {
 		const folded = _caseFold(this, path);
 		if (this.directories.has(folded)) throw withErrno('EISDIR');
 
@@ -247,7 +249,9 @@ export class ZipFS<TBuffer extends ArrayBufferLike = ArrayBuffer> extends Readon
 		if (!file.contents && file.loadContents()?.catch(e => err('zipfs: unexpected rejection from loadContents(): ' + (Error.isError(e) ? e.message : String(e)))))
 			throw withErrno('EAGAIN');
 
-		buffer.set(file.contents.subarray(offset, end));
+		const data = file.contents.subarray(offset, end);
+		buffer.set(data);
+		return data.byteLength;
 	}
 }
 

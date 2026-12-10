@@ -25,7 +25,7 @@ export class TarFS extends Readonly(Sync(FileSystem)) {
 	protected directories: Map<string, Set<string>> = new Map([['/', new Set()]]);
 
 	protected inodes: Map<string, Inode> = new Map();
-	#nextIno: number = 1;
+	#nextIno: bigint = 1n;
 
 	public constructor(public readonly options: TarOptions) {
 		super(0x2e746172, 'tarfs');
@@ -75,7 +75,7 @@ export class TarFS extends Readonly(Sync(FileSystem)) {
 
 			if (folded === '/') continue;
 
-			if (!this.inodes.has('/')) this.inodes.set('/', new Inode({ mode: 0o755 | S_IFDIR, ino: 0 }));
+			if (!this.inodes.has('/')) this.inodes.set('/', new Inode({ mode: 0o755 | S_IFDIR, ino: 0n }));
 
 			const dir = this.directories.get(dirname(folded));
 			if (dir) dir.add(basename(folded));
