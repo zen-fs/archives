@@ -4,8 +4,8 @@ import { setupLogs } from '@zenfs/devel/tests/logs';
 import { zipSync } from 'fflate';
 import assert from 'node:assert/strict';
 import { fstatSync, readFileSync, readSync } from 'node:fs';
-import { open } from 'node:fs/promises';
-import { suite, test } from 'node:test';
+import { open, type FileHandle } from 'node:fs/promises';
+import { after, before, suite, test } from 'node:test';
 import { encodeUTF8 } from 'utilium';
 
 setupLogs();
@@ -42,7 +42,7 @@ suite('Basic ZIP operations', () => {
 	_runTests();
 });
 
-await suite('ZIP case fold', {}, () => {
+suite('ZIP case fold', {}, () => {
 	test('Configure', async () => {
 		const buffer = readFileSync(import.meta.dirname + '/files/data.zip');
 		const data = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
@@ -70,7 +70,7 @@ await suite('ZIP case fold', {}, () => {
 	});
 });
 
-await suite('ZIP lazy sync reads #20', () => {
+suite('ZIP lazy sync reads #20', () => {
 	test('Configure', async () => {
 		const buffer = readFileSync(import.meta.dirname + '/files/data.zip');
 		const data = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
@@ -84,9 +84,13 @@ await suite('ZIP lazy sync reads #20', () => {
 	_runTests();
 });
 
-await using handle = await open(import.meta.dirname + '/files/data.zip');
+let handle: FileHandle;
+before(async () => {
+	handle = await open(import.meta.dirname + '/files/data.zip');
+});
+after(() => handle.close());
 
-await suite('ZIP Streaming', () => {
+suite('ZIP Streaming', () => {
 	test('Configure', async () => {
 		const stream = handle.readableWebStream() as ReadableStream;
 		const { size } = await handle.stat();
@@ -96,7 +100,7 @@ await suite('ZIP Streaming', () => {
 	_runTests();
 });
 
-await suite('Custom data source', () => {
+suite('Custom data source', () => {
 	test('Configure', async () => {
 		const { size } = fstatSync(handle.fd);
 
@@ -118,7 +122,7 @@ await suite('Custom data source', () => {
 	_runTests();
 });
 
-await suite('ZIP stored empty directories #22', () => {
+suite('ZIP stored empty directories #22', () => {
 	test('Configure', async () => {
 		const empty = new Uint8Array(0);
 		const data = zipSync({

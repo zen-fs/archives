@@ -37,7 +37,7 @@ suite('Basic ISO9660 operations', () => {
 	});
 });
 
-await suite('ISO case fold', {}, () => {
+suite('ISO case fold', {}, () => {
 	test('Configure', async () => {
 		const data = readFileSync(dirname(fileURLToPath(import.meta.url)) + '/files/data.iso');
 		await configureSingle({ backend: Iso, data, caseFold: 'upper' });
