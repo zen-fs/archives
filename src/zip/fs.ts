@@ -349,6 +349,5 @@ const _Zip = {
 	},
 } satisfies Backend<ZipFS, ZipOptions>;
 type _Zip = typeof _Zip;
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Zip extends _Zip {}
 export const Zip: Zip = _Zip;

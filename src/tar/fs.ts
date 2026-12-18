@@ -131,6 +131,5 @@ const _Tar = {
 	},
 } as const satisfies Backend<TarFS, TarOptions>;
 type _Tar = typeof _Tar;
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Tar extends _Tar {}
 export const Tar: Tar = _Tar;

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { fstatSync, readFileSync, readSync } from 'node:fs';
 import { open, type FileHandle } from 'node:fs/promises';
 import { after, before, suite, test } from 'node:test';
+import { crc32 } from 'node:zlib';
 import { encodeUTF8 } from 'utilium';
 
 setupLogs();
@@ -162,4 +163,31 @@ suite('ZIP stored empty directories #22', () => {
 	test('read /empty throws EISDIR', () => {
 		assert.throws(() => fs.readFileSync('/empty'), { code: 'EISDIR' });
 	});
+});
+
+suite('ZIP legacy compression methods', () => {
+	test('Configure', async () => {
+		const buffer = readFileSync(import.meta.dirname + '/files/legacy.zip');
+		const data = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+		await configureSingle({ backend: Zip, data, lazy: true });
+	});
+
+	const expected = {
+		'SHRUNK.GIF': 0x195a28a8,
+		'SHRUNK.BMP': 0x64c6e850,
+		'REDUCED1.GIF': 0x195a28a8,
+		'REDUCED2.GIF': 0x195a28a8,
+		'REDUCED3.GIF': 0x195a28a8,
+		'REDUCED4.GIF': 0x195a28a8,
+		'IMPLODE.GIF': 0x195a28a8,
+		'IMPLODE2.TXT': 0xe92e604f,
+		'IMPLODE4.TXT': 0xe92e604f,
+		'IMPLODE6.TXT': 0xe92e604f,
+	};
+
+	for (const [name, crc] of Object.entries(expected)) {
+		test('read /' + name, () => {
+			assert.equal(crc32(fs.readFileSync('/' + name)), crc);
+		});
+	}
 });

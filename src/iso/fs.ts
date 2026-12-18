@@ -229,6 +229,5 @@ const _Iso = {
 	},
 } as const satisfies Backend<IsoFS, IsoOptions>;
 type _Iso = typeof _Iso;
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Iso extends _Iso {}
 export const Iso: Iso = _Iso;
