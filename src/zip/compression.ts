@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 import { deflateSync, inflateSync } from 'fflate';
+import { explode } from './compression/implode.js';
+import { unreduce } from './compression/reduce.js';
+import { unshrink } from './compression/shrink.js';
 
 /**
  * 4.4.5
@@ -32,9 +35,26 @@ export const decompressionMethods: { [method in CompressionMethod]?: decompress 
 	[CompressionMethod.DEFLATE](data): Uint8Array {
 		return inflateSync(data);
 	},
-
 	[CompressionMethod.STORED](data, compressedSize, uncompressedSize): Uint8Array {
 		return data.subarray(0, compressedSize);
+	},
+	[CompressionMethod.SHRUNK](data, compressedSize, uncompressedSize): Uint8Array {
+		return unshrink(data.subarray(0, compressedSize), uncompressedSize);
+	},
+	[CompressionMethod.REDUCED_1](data, compressedSize, uncompressedSize): Uint8Array {
+		return unreduce(data.subarray(0, compressedSize), uncompressedSize, 1);
+	},
+	[CompressionMethod.REDUCED_2](data, compressedSize, uncompressedSize): Uint8Array {
+		return unreduce(data.subarray(0, compressedSize), uncompressedSize, 2);
+	},
+	[CompressionMethod.REDUCED_3](data, compressedSize, uncompressedSize): Uint8Array {
+		return unreduce(data.subarray(0, compressedSize), uncompressedSize, 3);
+	},
+	[CompressionMethod.REDUCED_4](data, compressedSize, uncompressedSize): Uint8Array {
+		return unreduce(data.subarray(0, compressedSize), uncompressedSize, 4);
+	},
+	[CompressionMethod.IMPLODE](data, compressedSize, uncompressedSize, flags): Uint8Array {
+		return explode(data.subarray(0, compressedSize), uncompressedSize, flags);
 	},
 };
 
@@ -47,7 +67,6 @@ export const compressionMethods: { [method in CompressionMethod]?: compress } = 
 	[CompressionMethod.DEFLATE](data): Uint8Array {
 		return deflateSync(data);
 	},
-
 	[CompressionMethod.STORED](data): Uint8Array {
 		return data;
 	},
