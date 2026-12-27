@@ -5,6 +5,7 @@
 
 import * as constants from '@zenfs/core/constants';
 import { array, struct, types as t } from 'memium';
+import { decodeUTF8 } from 'utilium';
 
 export const magic = 'ustar';
 export const version = '00';
@@ -29,9 +30,9 @@ export function oct2bin(data: Uint8Array): number {
 }
 
 export function decodeString(data: Uint8Array): string {
-	let str = '';
-	for (let i = 0; i < data.length && data[i] !== 0; i++) str += String.fromCharCode(data[i]);
-	return str;
+	const end = data.indexOf(0);
+	// `slice` is needed since shared memory can't be decoded
+	return decodeUTF8(data.slice(0, end < 0 ? undefined : end));
 }
 
 export interface Entry {

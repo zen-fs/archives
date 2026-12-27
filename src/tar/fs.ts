@@ -3,7 +3,7 @@ import { FileSystem, Inode, isDirectory, Readonly, Sync } from '@zenfs/core';
 import { S_IFDIR } from '@zenfs/core/constants';
 import { basename, dirname, resolve } from '@zenfs/core/path';
 import { withErrno } from 'kerium';
-import { pick } from 'utilium';
+import { encodeUTF8, pick } from 'utilium';
 import { _caseFold } from '../utils.js';
 import * as tar from './tar.js';
 import { debug, warn } from 'kerium/log';
@@ -47,9 +47,34 @@ export class TarFS extends Readonly(Sync(FileSystem)) {
 
 			const entry = header.toEntry();
 
-			// @todo handle prefix
-			const name = resolve(entry.name);
+			const name = resolve('/', entry.prefix ?? '', entry.name);
 			const folded = _caseFold(this, name);
+
+			let content: Uint8Array | undefined = this.data.subarray(off + 512, off + 512 + entry.size);
+			const nBlocks = Math.ceil(entry.size / 512);
+			off += nBlocks * 512;
+			debug(`tarfs: skipping forward ${nBlocks} blocks`);
+
+			if (entry.type == tar.TypeFlag.Lnk) {
+				const target = _caseFold(this, resolve('/', entry.linkname));
+				const inode = this.inodes.get(target);
+				content = this.files.get(target);
+				if (!inode || !content) {
+					warn(`tarfs: ${name} is a link to a file that does not exist: ${target}`);
+					continue;
+				}
+
+				inode.nlink++;
+				this.inodes.set(folded, inode);
+				this.files.set(folded, content);
+				this.addToParent(folded);
+				continue;
+			}
+
+			if (entry.type == tar.TypeFlag.Sym) {
+				content = encodeUTF8(entry.linkname);
+				entry.size = content.byteLength;
+			}
 
 			this.inodes.set(
 				folded,
@@ -58,29 +83,26 @@ export class TarFS extends Readonly(Sync(FileSystem)) {
 					...pick(entry, 'uid', 'gid', 'size'),
 					mode: entry.mode | tar.typeMap[entry.type],
 					mtimeMs: entry.mtime * 1000,
+					nlink: 1,
 					ino: ++this.#nextIno,
 				})
 			);
 			// Invariant: root entry must come before others, otherwise we overwrite the existing directory entries
 			if (entry.type == tar.TypeFlag.Dir) this.directories.set(folded, new Set());
-			else if (!entry.size) {
-				debug(`tarfs: file is empty, ${name}`);
-			} else {
-				const content = new Uint8Array(this.data.buffer, header.byteOffset + 512, entry.size);
-				this.files.set(folded, content);
-				const nBlocks = Math.ceil(entry.size / 512);
-				off += nBlocks * 512;
-				debug(`tarfs: skipping forward ${nBlocks} blocks`);
-			}
+			else this.files.set(folded, content);
 
-			if (folded === '/') continue;
-
-			if (!this.inodes.has('/')) this.inodes.set('/', new Inode({ mode: 0o755 | S_IFDIR, ino: 0n }));
-
-			const dir = this.directories.get(dirname(folded));
-			if (dir) dir.add(basename(folded));
-			else warn('tarfs: can not add entry to non-existent directory: ' + name);
+			this.addToParent(folded);
 		}
+	}
+
+	protected addToParent(path: string): void {
+		if (path === '/') return;
+
+		if (!this.inodes.has('/')) this.inodes.set('/', new Inode({ mode: 0o755 | S_IFDIR, ino: 0n }));
+
+		const dir = this.directories.get(dirname(path));
+		if (dir) dir.add(basename(path));
+		else warn('tarfs: can not add entry to non-existent directory: ' + path);
 	}
 
 	public usage(): UsageInfo {
