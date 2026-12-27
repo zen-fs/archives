@@ -1,7 +1,7 @@
 import { configureSingle, fs } from '@zenfs/core';
 import { Tar } from '@zenfs/archives';
 import { setupLogs } from '@zenfs/devel/tests/logs';
-import { encodeUTF8 } from 'utilium';
+import { decodeUTF8, encodeUTF8 } from 'utilium';
 import assert from 'node:assert/strict';
 import { before, suite, test } from 'node:test';
 
@@ -92,6 +92,28 @@ suite('Tar', () => {
 		assert.equal(program.ino, hard.ino);
 		assert.equal(program.nlink, 2);
 		assert.equal(fs.readFileSync('/bin/hard', 'utf8'), fs.readFileSync('/bin/program', 'utf8'));
+	});
+
+	test('archives after each other', () => {
+		const first = makeTar([
+			{ name: './', type: '5', mode: 0o755 },
+			{ name: './etc/', type: '5', mode: 0o755 },
+			{ name: './etc/kept', data: 'kept' },
+			{ name: './etc/replaced', data: 'before' },
+		]);
+		const second = makeTar([
+			{ name: './', type: '5', mode: 0o755 },
+			{ name: './etc/', type: '5', mode: 0o700 },
+			{ name: './etc/replaced', data: 'after' },
+			{ name: './etc/added', data: 'added' },
+		]);
+		const tar = Tar.create({ data: new Uint8Array(Buffer.concat([first, second])) });
+		const contents = new Uint8Array(5);
+
+		assert.deepEqual(tar.readdirSync('/etc'), ['kept', 'replaced', 'added']);
+		assert.equal(tar.readSync('/etc/replaced', contents, 0, 5), 5);
+		assert.equal(decodeUTF8(contents), 'after');
+		assert.equal(tar.statSync('/etc').mode & 0o777, 0o700);
 	});
 
 	test('long names', () => {

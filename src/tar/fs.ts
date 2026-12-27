@@ -87,8 +87,8 @@ export class TarFS extends Readonly(Sync(FileSystem)) {
 					ino: ++this.#nextIno,
 				})
 			);
-			// Invariant: root entry must come before others, otherwise we overwrite the existing directory entries
-			if (entry.type == tar.TypeFlag.Dir) this.directories.set(folded, new Set());
+			// Archives can be put after each other, so a directory can already have something in it
+			if (entry.type == tar.TypeFlag.Dir) this.directories.getOrInsertComputed(folded, () => new Set());
 			else this.files.set(folded, content);
 
 			this.addToParent(folded);
