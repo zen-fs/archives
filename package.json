@@ -42,7 +42,7 @@
 	"scripts": {
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"lint": "eslint src",
+		"lint": "oxlint src",
 		"test": "npx -s zenfs-test -abc",
 		"test:perf": "zbench",
 		"build": "tsc -p tsconfig.json",
@@ -51,12 +51,13 @@
 	},
 	"devDependencies": {
 		"@types/node": "^26.0.0",
-		"@zenfs/devel": "^2.0.1",
-		"eslint": "^10.1.0",
+		"@zenfs/devel": "^3.0.0",
 		"ioium": "^1.8.0",
+		"oxlint": "^1.100.0",
+		"oxlint-tsgolint": "^7.1.2000",
 		"prettier": "^3.2.5",
-		"typedoc": "^0.28.18",
-		"typescript": "^6.0.0",
+		"typedoc": "npm:typedoc-ts7@0.28.22",
+		"typescript": "^7.1.2",
 		"zbench-js": "^0.2.0"
 	},
 	"peerDependencies": {
